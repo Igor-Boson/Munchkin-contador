@@ -38,7 +38,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const vib = (p = 8) => { try { navigator.vibrate && navigator.vibrate(p); } catch { } };
 const initial = n => (n.trim()[0] || '?').toUpperCase();
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const power = p => p.level + p.gear;
+const power = p => p.level;
 const byId = id => db.roster.find(r => r.id === id);
 const gp = id => db.game && db.game.players.find(p => p.id === id);
 
@@ -217,29 +217,20 @@ function cardHTML(p) {
       <div class="who-row">
         <button class="who" data-act="player" aria-label="Opções de ${esc(p.name)}">
           <span class="av">${esc(initial(p.name))}</span>
-          <span class="nm"><b>${esc(p.name)}</b>
-            <span class="tags">
-              <span class="tag tag-turn">na vez</span>
-              <span class="tag tag-lead">${I.crown}lidera</span>
-              <span class="tag tag-near">falta 1</span>
-            </span>
-          </span>
+          <span class="nm"><b>${esc(p.name)}</b></span>
         </button>
         <button class="sex" data-act="sex"></button>
       </div>
-      <div class="power"><output class="v-pow"></output><small>força</small></div>
-      <div class="stats">
-        <div class="step">
-          <button data-act="lvl" data-d="-1" aria-label="Diminuir nível de ${esc(p.name)}">${I.minus}</button>
-          <div class="val"><small>Nível</small><output class="v-lvl"></output></div>
-          <button data-act="lvl" data-d="1" aria-label="Aumentar nível de ${esc(p.name)}">${I.plus}</button>
-        </div>
-        <div class="step">
-          <button data-act="gear" data-d="-1" data-repeat aria-label="Diminuir equipamento de ${esc(p.name)}">${I.minus}</button>
-          <div class="val"><small>Equip.</small><output class="v-gear"></output></div>
-          <button data-act="gear" data-d="1" data-repeat aria-label="Aumentar equipamento de ${esc(p.name)}">${I.plus}</button>
-        </div>
+      <div class="lvbox">
+        <button data-act="lvl" data-d="-1" aria-label="Diminuir nível de ${esc(p.name)}">${I.minus}</button>
+        <output class="v-lvl"></output>
+        <button data-act="lvl" data-d="1" aria-label="Aumentar nível de ${esc(p.name)}">${I.plus}</button>
       </div>
+      <span class="tags">
+        <span class="tag tag-turn">na vez</span>
+        <span class="tag tag-lead">${I.crown}lidera</span>
+        <span class="tag tag-near">falta 1</span>
+      </span>
     </article>`;
 }
 
@@ -276,14 +267,12 @@ function paintGame(bumpId, bumpField) {
     el.classList.toggle('is-lead', lead === p);
     el.classList.toggle('near-win', p.level === g.maxLevel - 1);
     $('.v-lvl', el).textContent = p.level;
-    $('.v-gear', el).textContent = p.gear > 0 ? `+${p.gear}` : p.gear;
-    $('.v-pow', el).textContent = power(p);
     const sx = $('.sex', el);
     sx.innerHTML = I[p.gender === 'f' ? 'f' : 'm'];
     sx.setAttribute('aria-label', `Sexo de ${p.name}: ${sexLabel(p.gender)}. Toque para trocar.`);
     $('[data-act="lvl"][data-d="-1"]', el).disabled = p.level <= 1;
     if (p.id === bumpId) {
-      [bumpField, '.v-pow'].forEach(sel => { const o = $(sel, el); if (!o) return; o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump'); });
+      [bumpField].forEach(sel => { const o = $(sel, el); if (!o) return; o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump'); });
     }
   });
   const tn = $('#turn-name');
@@ -466,7 +455,7 @@ function sheetPlayer() {
   const r = byId(p.id);
   return `
     <h3>${esc(p.name)}</h3>
-    <p class="sub">Nível ${p.level} · equipamento ${fmtGear(p.gear)} · força ${power(p)}</p>
+    <p class="sub">Nível ${p.level}</p>
     <div class="stack">
       ${personForm(p, 'game')}
       <hr class="sep">
@@ -585,7 +574,7 @@ function sheetCombat() {
   const r = combatCalc();
   const pick = (act, chosen, includeNone) => `<div class="pick">
     ${includeNone ? `<button class="none" data-act="${act}" data-id="" aria-pressed="${!chosen}">Ninguém</button>` : ''}
-    ${g.players.filter(p => act !== 'c-helper' || p.id !== c.fighter).map(p => `<button style="--pc:${p.color}" data-act="${act}" data-id="${p.id}" aria-pressed="${chosen === p.id}"><span class="av">${esc(initial(p.name))}</span>${esc(p.name)} <small>${power(p)}</small></button>`).join('')}
+    ${g.players.filter(p => act !== 'c-helper' || p.id !== c.fighter).map(p => `<button style="--pc:${p.color}" data-act="${act}" data-id="${p.id}" aria-pressed="${chosen === p.id}"><span class="av">${esc(initial(p.name))}</span>${esc(p.name)} <small>nv ${p.level}</small></button>`).join('')}
   </div>`;
   return `
     <h3>Combate</h3>
@@ -601,7 +590,7 @@ function sheetCombat() {
 
     <div class="cgroup"><div class="lbl">Quem luta</div>${pick('c-fighter', c.fighter)}</div>
     <div class="cgroup"><div class="lbl">Quem ajuda</div>${pick('c-helper', c.helper, true)}</div>
-    <div class="cgroup"><div class="lbl">Bônus dos jogadores <span>poções, cartas de uso único</span></div>${stepper('c-pbonus', c.pBonus, 'Bônus', null, { sign: true })}</div>
+    <div class="cgroup"><div class="lbl">Bônus dos jogadores <span>equipamento, poções, cartas</span></div>${stepper('c-pbonus', c.pBonus, 'Bônus', null, { sign: true })}</div>
 
     <div class="cgroup">
       <div class="lbl">Monstros <button class="link" data-act="c-add-m">+ monstro</button></div>

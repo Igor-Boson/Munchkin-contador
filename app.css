@@ -178,47 +178,52 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .icon:active:not(:disabled) { background: var(--surface-2); }
 .icon:disabled { opacity: .3; }
 
-.cards { display: flex; flex-direction: column; gap: 10px; }
-
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card {
   --pc: var(--gold);
-  position: relative;
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "who power" "stats stats";
-  gap: 8px 12px; padding: 12px;
+  position: relative; min-width: 0;
+  display: flex; flex-direction: column; gap: 4px; padding: 8px;
+  min-height: min(46vw, calc((100svh - 250px) / 3));
   background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
   transition: border-color .2s, box-shadow .2s;
 }
 .card.is-turn { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); }
-.card.near-win .power output { color: var(--danger); }
+.card.near-win .v-lvl { color: var(--danger); }
 .card.near-win .tag-near { display: inline-flex; }
 
-.who-row { grid-area: who; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.who-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .who {
-  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 6px 4px 0;
+  flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 4px 2px 0;
   background: none; border: 0; text-align: left; border-radius: 12px;
 }
-.who .nm { display: flex; flex-direction: column; min-width: 0; }
-.who .nm b { font: 700 17px/1.15 var(--f-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.who .av { width: 30px; height: 30px; font-size: 14px; }
+.who .nm { min-width: 0; }
+.who .nm b { display: block; font: 700 16px/1.15 var(--f-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sex {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 10px; border: 0; background: var(--surface-2); color: var(--muted);
+}
+.sex:active { background: var(--surface-3); }
+
+.lvbox { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.lvbox output { min-width: 1.3ch; text-align: center; font: 800 clamp(40px, 13vw, 60px)/1 var(--f-head); color: var(--gold); font-variant-numeric: tabular-nums; }
+.lvbox button {
+  height: 52px; border: 0; border-radius: 12px; background: var(--surface-3);
+  display: grid; place-items: center; color: var(--fg);
+  transition: transform .08s, background .15s;
+}
+.lvbox button:active { transform: scale(.94); background: #46395c; }
+.lvbox button:disabled { opacity: .35; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
 .tag {
   display: none; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px;
-  font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
 }
 .is-turn .tag-turn { display: inline-flex; background: var(--gold); color: var(--gold-ink); }
 .tag-near { background: color-mix(in srgb, var(--danger) 22%, transparent); color: #ffb3ab; }
 .tag-lead { background: var(--surface-3); color: var(--gold); }
 .is-lead .tag-lead { display: inline-flex; }
-.sex {
-  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
-  border-radius: 10px; border: 0; background: var(--surface-2); color: var(--muted);
-}
-.sex:active { background: var(--surface-3); }
 
-.power { grid-area: power; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-right: 4px; }
-.power output { font: 800 34px/1 var(--f-head); color: var(--gold); font-variant-numeric: tabular-nums; }
-.power small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-
-.stats { grid-area: stats; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .step {
   display: grid; grid-template-columns: 46px 1fr 46px; align-items: center;
   background: var(--surface-2); border-radius: var(--r-md); padding: 3px;
@@ -393,3 +398,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .brand h1 { font-size: 56px; }
 }
 .cgroup > .lbl span { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+/* selos ficam sobre a borda do quadrado, sem ocupar altura */
+.card .tags { position: absolute; top: -9px; right: 8px; min-height: 0; justify-content: flex-end; pointer-events: none; }
+.card .tag { box-shadow: 0 0 0 2px var(--bg); }
+.card .tag-lead { background: var(--surface-3); }
+.cards { padding-top: 6px; }
+.bar-t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 390px) {
+  .who { gap: 6px; }
+  .who .av { width: 24px; height: 24px; font-size: 12px; }
+  .sex { width: 28px; height: 28px; }
+  .sex svg { width: 16px; height: 16px; }
+}
