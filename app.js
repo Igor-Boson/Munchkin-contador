@@ -48,8 +48,6 @@ const I = {
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   minus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>',
-  dice: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
-  swords: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg>',
   pen: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
   crown: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
   crownBig: '<svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
@@ -67,7 +65,6 @@ const ui = {
   sel: (db.lastLineup || []).filter(byId),
   editRoster: false,
   sheet: null,      // função que devolve o html do sheet aberto
-  combat: null,
 };
 
 function sortedRoster() {
@@ -241,10 +238,7 @@ function renderGame() {
       <button class="icon" data-act="menu" aria-label="Mais opções">${I.more}</button>
     </header>
     <main class="cards">${g.players.map(cardHTML).join('')}</main>
-    <nav class="dock"><div class="dock-in">
-      <button class="dock-b" data-act="dice">${I.dice}<span>Dado</span></button>
-      <button class="dock-b" data-act="combat">${I.swords}<span>Combate</span></button>
-    </div></nav>`;
+`;
   paintGame();
 }
 
@@ -393,7 +387,6 @@ function refreshSheet() {
 }
 function closeSheet() {
   ui.sheet = null;
-  ui.combat = null;
   layer.hidden = true;
   layer.innerHTML = '';
 }
@@ -504,99 +497,6 @@ function sheetResult() {
     </div>`;
 }
 
-/* ---------- combat ---------- */
-function openCombat() {
-  const g = db.game;
-  ui.combat = { fighter: (leader() || g.players[0]).id, helper: null, pBonus: 0, monsters: [{ lvl: 1, bonus: 0 }], warrior: false, reward: 1, flee: '' };
-  openSheet(sheetCombat);
-}
-function combatCalc() {
-  const c = ui.combat;
-  const f = gp(c.fighter); const h = c.helper ? gp(c.helper) : null;
-  const ps = (f ? power(f) : 0) + (h ? power(h) : 0) + c.pBonus;
-  const ms = c.monsters.reduce((s, m) => s + m.lvl + m.bonus, 0);
-  const win = c.warrior ? ps >= ms : ps > ms;
-  return { f, h, ps, ms, win, need: win ? 0 : ms - ps + (c.warrior ? 0 : 1) };
-}
-function stepper(act, val, label, idx, opts = {}) {
-  const shown = opts.sign && val > 0 ? `+${val}` : val;
-  return `<div class="step slim">
-    <button data-act="${act}" data-d="-1" ${idx != null ? `data-i="${idx}"` : ''} data-repeat aria-label="Diminuir ${label}">${I.minus}</button>
-    <div class="val"><small>${label}</small><output>${shown}</output></div>
-    <button data-act="${act}" data-d="1" ${idx != null ? `data-i="${idx}"` : ''} data-repeat aria-label="Aumentar ${label}">${I.plus}</button>
-  </div>`;
-}
-function sheetCombat() {
-  const c = ui.combat; const g = db.game;
-  const r = combatCalc();
-  const pick = (act, chosen, includeNone) => `<div class="pick">
-    ${includeNone ? `<button class="none" data-act="${act}" data-id="" aria-pressed="${!chosen}">Ninguém</button>` : ''}
-    ${g.players.filter(p => act !== 'c-helper' || p.id !== c.fighter).map(p => `<button style="--pc:${p.color}" data-act="${act}" data-id="${p.id}" aria-pressed="${chosen === p.id}"><span class="av">${esc(initial(p.name))}</span>${esc(p.name)} <small>nv ${p.level}</small></button>`).join('')}
-  </div>`;
-  return `
-    <h3>Combate</h3>
-    <div class="versus">
-      <div class="side p"><small>Jogadores</small><output>${r.ps}</output></div>
-      <span class="vs">vs</span>
-      <div class="side m"><small>${c.monsters.length > 1 ? `${c.monsters.length} monstros` : 'Monstro'}</small><output>${r.ms}</output></div>
-    </div>
-    <div class="verdict ${r.win ? 'ok' : 'bad'}">
-      ${r.win ? `Vencendo${r.ps > r.ms ? ` por ${r.ps - r.ms}` : ' no empate'}` : r.ps === r.ms ? 'Empate: o monstro vence' : `Perdendo por ${r.ms - r.ps}`}
-      <small>${r.win ? 'Se ninguém atrapalhar, é vitória.' : `Precisa de +${r.need} para vencer`}</small>
-    </div>
-
-    <div class="cgroup"><div class="lbl">Quem luta</div>${pick('c-fighter', c.fighter)}</div>
-    <div class="cgroup"><div class="lbl">Quem ajuda</div>${pick('c-helper', c.helper, true)}</div>
-    <div class="cgroup"><div class="lbl">Bônus dos jogadores <span>equipamento, poções, cartas</span></div>${stepper('c-pbonus', c.pBonus, 'Bônus', null, { sign: true })}</div>
-
-    <div class="cgroup">
-      <div class="lbl">Monstros <button class="link" data-act="c-add-m">+ monstro</button></div>
-      ${c.monsters.map((m, i) => `<div class="mline">
-        ${stepper('c-mlvl', m.lvl, 'Nível', i)}
-        ${stepper('c-mbonus', m.bonus, 'Bônus', i, { sign: true })}
-        ${c.monsters.length > 1 ? `<button class="x" data-act="c-del-m" data-i="${i}" aria-label="Tirar monstro">${I.x}</button>` : '<span></span>'}
-      </div>`).join('')}
-    </div>
-
-    <div class="cgroup">
-      <button class="toggle" data-act="c-warrior" aria-pressed="${c.warrior}"><span class="box">${c.warrior ? '✓' : ''}</span>Quem luta é Guerreiro (vence empates)</button>
-    </div>
-
-    <div class="cgroup"><div class="lbl">Níveis ganhos se vencer</div>${stepper('c-reward', c.reward, 'Níveis', null)}</div>
-
-    <div class="stack">
-      <button class="btn good wide" data-act="c-win" ${r.f ? '' : 'disabled'}>Venceu! ${esc(r.f ? r.f.name : '')} sobe ${plural(c.reward, 'nível', 'níveis')}</button>
-      <div class="row">
-        <button class="btn ghost" data-act="c-flee">Fugir (rolar dado)</button>
-        <button class="btn ghost" data-act="close">Fechar</button>
-      </div>
-      <div class="flee-out" aria-live="polite">${c.flee}</div>
-    </div>`;
-}
-
-/* ---------- dice ---------- */
-const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-let lastRoll = null;
-function dieFace(n) { return [...Array(9)].map((_, i) => `<i class="${PIPS[n].includes(i) ? 'on' : ''}"></i>`).join(''); }
-function sheetDice() {
-  return `
-    <h3>Dado</h3>
-    <div class="die-wrap"><button class="die" id="die" data-act="roll" aria-label="Rolar dado">${dieFace(lastRoll || 6)}</button></div>
-    <p class="die-note" id="die-note" aria-live="polite">${lastRoll ? `Saiu ${lastRoll}. ${lastRoll >= 5 ? 'Fuga garantida!' : 'Para fugir precisa de 5 ou 6.'}` : 'Toque no dado para rolar.'}</p>
-    <div class="stack"><button class="btn primary wide" data-act="roll">Rolar</button></div>`;
-}
-function rollDie(cb) {
-  const n = 1 + Math.floor(Math.random() * 6);
-  const die = $('#die');
-  vib(15);
-  if (die) {
-    die.classList.remove('rolling'); void die.offsetWidth; die.classList.add('rolling');
-    let k = 0;
-    const t = setInterval(() => { die.innerHTML = dieFace(1 + Math.floor(Math.random() * 6)); if (++k > 6) { clearInterval(t); die.innerHTML = dieFace(n); cb && cb(n); } }, 70);
-  } else cb && cb(n);
-  return n;
-}
-
 /* ---------- win ---------- */
 function clearToast() { const t = $('.toast'); t && t.remove(); clearTimeout(toastTimer); }
 function showWin(p) {
@@ -657,7 +557,7 @@ function toast(msg, opts = {}) {
   const t = document.createElement('div');
   t.className = 'toast';
   t.setAttribute('role', 'status');
-  t.style.setProperty('--toast-b', ui.screen === 'game' && !ui.sheet ? 'calc(var(--dock-h) + 14px)' : ui.screen === 'setup' && !ui.sheet ? '90px' : '24px');
+  t.style.setProperty('--toast-b', ui.screen === 'setup' && !ui.sheet ? '90px' : '24px');
   t.innerHTML = `<span>${esc(msg)}</span>${opts.action ? `<button>${esc(opts.action)}</button>` : ''}<i class="tbar" style="animation-duration:${ms}ms"></i>`;
   if (opts.action) $('button', t).addEventListener('click', () => { t.remove(); clearTimeout(toastTimer); opts.onAction(); });
   document.body.appendChild(t);
@@ -696,9 +596,6 @@ const actions = {
   menu() { openSheet(sheetMenu); },
   'open-add'() { openSheet(sheetAdd); },
   'add-to-game'(el) { addToGame(el.dataset.id); },
-  dice() { openSheet(sheetDice); },
-  roll() { rollDie(n => { lastRoll = n; const note = $('#die-note'); if (note) note.textContent = `Saiu ${n}. ${n >= 5 ? 'Fuga garantida!' : 'Para fugir precisa de 5 ou 6.'}`; }); },
-  combat() { openCombat(); },
   close() { closeSheet(); },
   'win-close'() { closeWin(); },
   'win-confirm'(el) { finalize(el.dataset.id); },
@@ -710,35 +607,11 @@ const actions = {
     save(); refreshSheet(); if (ui.screen === 'game') renderGame(); else renderSetup();
   },
 
-  'c-fighter'(el) { const c = ui.combat; c.fighter = el.dataset.id; if (c.helper === c.fighter) c.helper = null; refreshSheet(); },
-  'c-helper'(el) { ui.combat.helper = el.dataset.id || null; refreshSheet(); },
-  'c-add-m'() { ui.combat.monsters.push({ lvl: 1, bonus: 0 }); ui.combat.reward = ui.combat.monsters.length; refreshSheet(); },
-  'c-del-m'(el) { ui.combat.monsters.splice(+el.dataset.i, 1); ui.combat.reward = Math.max(1, ui.combat.monsters.length); refreshSheet(); },
-  'c-warrior'() { ui.combat.warrior = !ui.combat.warrior; refreshSheet(); },
-  'c-win'() {
-    const c = ui.combat; const f = gp(c.fighter); if (!f) return;
-    const reward = c.reward; const id = f.id;
-    closeSheet();
-    changeLevel(id, reward, 'venceu o combate');
-  },
-  'c-flee'() {
-    ui.combat.flee = 'Rolando…'; refreshSheet();
-    setTimeout(() => {
-      if (!ui.combat) return;
-      const n = 1 + Math.floor(Math.random() * 6);
-      ui.combat.flee = n >= 5 ? `Tirou ${n}: escapou!` : `Tirou ${n}: não escapou. Coisa Ruim acontece.`;
-      vib(15); refreshSheet();
-    }, 350);
-  },
 };
 
 /* repeatable steppers (seguram para acelerar) */
 const repeatActs = {
   gear: (el, d) => changeGear(el.closest('[data-pid]').dataset.pid, d),
-  'c-pbonus': (el, d) => { ui.combat.pBonus = clamp(ui.combat.pBonus + d, -50, 99); refreshSheet(); },
-  'c-mlvl': (el, d) => { const m = ui.combat.monsters[+el.dataset.i]; m.lvl = clamp(m.lvl + d, 1, 99); refreshSheet(); },
-  'c-mbonus': (el, d) => { const m = ui.combat.monsters[+el.dataset.i]; m.bonus = clamp(m.bonus + d, -50, 99); refreshSheet(); },
-  'c-reward': (el, d) => { ui.combat.reward = clamp(ui.combat.reward + d, 1, 5); refreshSheet(); },
 };
 
 document.addEventListener('click', e => {
