@@ -4,12 +4,12 @@ Contador de níveis para Munchkin, feito como PWA: abre no navegador do celular,
 
 ## O que faz
 
-- **Jogadores salvos.** Cadastre a galera uma vez; nas próximas partidas é só tocar nos nomes. A ordem dos toques vira a ordem dos turnos, e quem jogou por último aparece primeiro.
-- **Quadradinhos com o nível** de cada jogador (cabem 6 na tela), com indicação de quem lidera, de quem está na vez e de quem está a 1 nível de vencer.
+- **Jogadores salvos.** Cadastre a galera uma vez; nas próximas partidas é só tocar nos nomes. Quem jogou por último aparece primeiro.
+- **Quadradinhos com o nível** de cada jogador (cabem 6 na tela), com indicação de quem lidera e de quem está a 1 nível de vencer.
 - **Exclusão à prova de engano.** Nada some com um toque: tirar alguém da partida ou apagar dos salvos exige segurar o botão, e logo depois aparece a opção Desfazer.
 - **Desfazer geral.** O botão no topo desfaz qualquer mudança da partida, uma por vez.
 - **Combate.** Quem luta, quem ajuda, bônus, vários monstros, Guerreiro vence empates, fuga com dado.
-- **Dado**, sorteio de quem começa, modo épico (nível 20).
+- **Dado**, modo épico (nível 20).
 - **Vitória** detectada automaticamente, com placar final e histórico de partidas e vitórias por jogador.
 - Tela fica acesa durante a partida.
 

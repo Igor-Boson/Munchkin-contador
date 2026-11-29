@@ -54,8 +54,8 @@ const I = {
   crown: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
   crownBig: '<svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
   userPlus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5M19 8v6M16 11h6"/></svg>',
-  shuffle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
   flag: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
@@ -106,7 +106,7 @@ function renderSetup() {
       data-act="${ui.editRoster ? 'edit-person' : 'toggle'}" data-id="${r.id}" aria-pressed="${on}">
         <span class="av">${esc(initial(r.name))}</span>
         <span class="chip-t"><b>${esc(r.name)}</b><small>${stats}</small></span>
-        ${ui.editRoster ? `<span class="pen">${I.pen}</span>` : on ? `<span class="ord">${idx + 1}</span>` : ''}
+        ${ui.editRoster ? `<span class="pen">${I.pen}</span>` : on ? `<span class="ord">${I.check}</span>` : ''}
       </button>`;
   }).join('');
 
@@ -122,7 +122,7 @@ function renderSetup() {
         <h2>Quem vai jogar?</h2>
         ${list.length ? `<button class="link" data-act="edit-roster">${ui.editRoster ? 'Pronto' : 'Editar nomes'}</button>` : ''}
       </div>
-      ${list.length ? `<p class="hint">${ui.editRoster ? 'Toque em alguém para renomear, trocar a cor ou apagar dos salvos.' : 'Toque para escolher. A ordem dos toques vira a ordem dos turnos.'}</p>` : ''}
+      ${list.length ? `<p class="hint">${ui.editRoster ? 'Toque em alguém para renomear, trocar a cor ou apagar dos salvos.' : 'Toque em quem vai jogar.'}</p>` : ''}
       ${window.MK_DEMO && db.demoSeeded ? '<p class="demo-note">Protótipo: estes nomes são exemplos. Apague ou adicione os seus à vontade.</p>' : ''}
       ${list.length ? `<div class="roster">${chips}</div>` : `<div class="empty"><b>Ninguém salvo ainda.</b>Adicione o nome da galera uma vez. Nas próximas partidas é só tocar.</div>`}
       <form class="add" data-form="add-roster" autocomplete="off">
@@ -187,7 +187,7 @@ function startGame(force) {
   ui.sel = chosen;
   const players = ui.sel.map(byId).filter(Boolean).map(r => ({ id: r.id, name: r.name, color: r.color, level: 1, gear: 0 }));
   if (players.length < 2) return;
-  db.game = { startedAt: Date.now(), players, turn: 0, maxLevel: db.settings.maxLevel, winShownFor: null };
+  db.game = { startedAt: Date.now(), players, maxLevel: db.settings.maxLevel, winShownFor: null };
   db.history = [];
   db.lastLineup = players.map(p => p.id);
   save();
@@ -223,7 +223,6 @@ function cardHTML(p) {
         <button data-act="lvl" data-d="1" aria-label="Aumentar nível de ${esc(p.name)}">${I.plus}</button>
       </div>
       <span class="tags">
-        <span class="tag tag-turn">na vez</span>
         <span class="tag tag-lead">${I.crown}lidera</span>
         <span class="tag tag-near">falta 1</span>
       </span>
@@ -245,8 +244,6 @@ function renderGame() {
     <nav class="dock"><div class="dock-in">
       <button class="dock-b" data-act="dice">${I.dice}<span>Dado</span></button>
       <button class="dock-b" data-act="combat">${I.swords}<span>Combate</span></button>
-      <div class="turn"><small>Vez de</small><b id="turn-name"></b></div>
-      <button class="btn primary" data-act="next-turn">Passar vez</button>
     </div></nav>`;
   paintGame();
 }
@@ -255,11 +252,9 @@ function paintGame(bumpId, bumpField) {
   const g = db.game;
   if (!g || ui.screen !== 'game') return;
   const lead = leader();
-  g.turn = clamp(g.turn, 0, g.players.length - 1);
   g.players.forEach((p, i) => {
     const el = $(`.card[data-pid="${p.id}"]`);
     if (!el) return;
-    el.classList.toggle('is-turn', i === g.turn);
     el.classList.toggle('is-lead', lead === p);
     el.classList.toggle('near-win', p.level === g.maxLevel - 1);
     $('.v-lvl', el).textContent = p.level;
@@ -268,8 +263,6 @@ function paintGame(bumpId, bumpField) {
       [bumpField].forEach(sel => { const o = $(sel, el); if (!o) return; o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump'); });
     }
   });
-  const tn = $('#turn-name');
-  if (tn) tn.textContent = g.players[g.turn]?.name || '';
   const ub = $('#undo-btn');
   if (ub) ub.disabled = !db.history.length;
 }
@@ -315,15 +308,6 @@ function changeGear(id, d) {
 }
 const fmtGear = v => v > 0 ? `+${v}` : `${v}`;
 
-function nextTurn() {
-  const g = db.game;
-  mutate(`Vez passada para ${g.players[(g.turn + 1) % g.players.length].name}`, () => { g.turn = (g.turn + 1) % g.players.length; });
-  vib();
-  paintGame();
-  const el = $('.card.is-turn');
-  el && el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
 function undo() {
   const e = db.history.pop();
   if (!e) return;
@@ -344,8 +328,6 @@ function removeFromGame(id) {
   if (g.players.length <= 2) { closeSheet(); return toast('A partida precisa de pelo menos 2 jogadores. Para parar, use Encerrar partida.'); }
   mutate(`${p.name} saiu da partida`, () => {
     g.players.splice(idx, 1);
-    if (g.turn > idx) g.turn--;
-    if (g.turn >= g.players.length) g.turn = 0;
   });
   closeSheet();
   renderGame();
@@ -484,7 +466,6 @@ function sheetMenu() {
     <p class="sub">Começou às ${new Date(g.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p>
     <div class="menu-list">
       <button class="menu-item" data-act="open-add">${I.userPlus}<span>Adicionar jogador<small>${out.length ? `${plural(out.length, 'pessoa salva', 'pessoas salvas')} fora da partida` : 'Alguém chegou atrasado'}</small></span></button>
-      <button class="menu-item" data-act="random-first">${I.shuffle}<span>Sortear quem começa<small>Escolhe a vez aleatoriamente</small></span></button>
       <hr class="sep">
       <button class="btn danger-ghost wide hold" data-hold="end-game" style="--hold-ms:${HOLD_MS}ms">Segure para encerrar a partida</button>
     </div>`;
@@ -494,7 +475,7 @@ function sheetAdd() {
   const out = sortedRoster().filter(r => !gp(r.id));
   return `
     <h3>Adicionar à partida</h3>
-    <p class="sub">Entra no nível 1, no fim da ordem de turnos.</p>
+    <p class="sub">Entra no nível 1.</p>
     <div class="stack">
       ${out.length ? `<div class="roster">${out.map(r => `
         <button class="chip" style="--pc:${r.color}" data-act="add-to-game" data-id="${r.id}">
@@ -526,7 +507,7 @@ function sheetResult() {
 /* ---------- combat ---------- */
 function openCombat() {
   const g = db.game;
-  ui.combat = { fighter: g.players[g.turn].id, helper: null, pBonus: 0, monsters: [{ lvl: 1, bonus: 0 }], warrior: false, reward: 1, flee: '' };
+  ui.combat = { fighter: (leader() || g.players[0]).id, helper: null, pBonus: 0, monsters: [{ lvl: 1, bonus: 0 }], warrior: false, reward: 1, flee: '' };
   openSheet(sheetCombat);
 }
 function combatCalc() {
@@ -711,16 +692,10 @@ const actions = {
 
   lvl(el) { changeLevel(el.closest('[data-pid]').dataset.pid, +el.dataset.d); },
   player(el) { ui.sheetId = el.closest('[data-pid]').dataset.pid; openSheet(sheetPlayer); },
-  'next-turn'() { nextTurn(); },
   undo() { undo(); },
   menu() { openSheet(sheetMenu); },
   'open-add'() { openSheet(sheetAdd); },
   'add-to-game'(el) { addToGame(el.dataset.id); },
-  'random-first'() {
-    const g = db.game; const i = Math.floor(Math.random() * g.players.length);
-    mutate(`Sorteio: ${g.players[i].name} começa`, () => { g.turn = i; });
-    closeSheet(); paintGame(); toast(`${g.players[i].name} começa!`, { action: 'Desfazer', onAction: undo });
-  },
   dice() { openSheet(sheetDice); },
   roll() { rollDie(n => { lastRoll = n; const note = $('#die-note'); if (note) note.textContent = `Saiu ${n}. ${n >= 5 ? 'Fuga garantida!' : 'Para fugir precisa de 5 ou 6.'}`; }); },
   combat() { openCombat(); },
