@@ -21,9 +21,9 @@ db.settings = Object.assign({ maxLevel: 10 }, db.settings);
 const save = () => store.set(db);
 
 if (window.MK_DEMO && !db.roster.length && !db.demoSeeded) {
-  const names = [['Ana', 'f', 7, 3], ['Bruno', 'm', 9, 2], ['Caio', 'm', 4, 1], ['Duda', 'f', 6, 2], ['Léo', 'm', 2, 0], ['Marina', 'f', 1, 0]];
+  const names = [['Ana', 7, 3], ['Bruno', 9, 2], ['Caio', 4, 1], ['Duda', 6, 2], ['Léo', 2, 0], ['Marina', 1, 0]];
   const now = Date.now();
-  db.roster = names.map(([name, gender, games, wins], i) => ({ id: uid(), name, gender, color: COLORS[i], games, wins, last: now - i * 86400000 }));
+  db.roster = names.map(([name, games, wins], i) => ({ id: uid(), name, color: COLORS[i], games, wins, last: now - i * 86400000 }));
   db.lastLineup = db.roster.slice(0, 4).map(r => r.id);
   db.demoSeeded = true;
   save();
@@ -53,14 +53,11 @@ const I = {
   pen: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
   crown: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
   crownBig: '<svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>',
-  m: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
-  f: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></svg>',
   userPlus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5M19 8v6M16 11h6"/></svg>',
   shuffle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
   flag: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
-const sexLabel = g => g === 'f' ? 'feminino' : 'masculino';
 
 /* ---------- ui state ---------- */
 const app = $('#app');
@@ -156,7 +153,7 @@ function addToRoster(name, opts = {}) {
     if (opts.select) toast(`${dup.name} já estava salvo, então só marquei pra jogar.`);
     return dup;
   }
-  const r = { id: uid(), name, gender: 'm', color: freeColor(), games: 0, wins: 0, last: 0, created: Date.now() };
+  const r = { id: uid(), name, color: freeColor(), games: 0, wins: 0, last: 0, created: Date.now() };
   db.roster.push(r);
   if (opts.select) ui.sel.push(r.id);
   save();
@@ -188,7 +185,7 @@ function startGame(force) {
   const chosen = [...ui.sel];
   if (db.game) finalize(null, { silent: true });
   ui.sel = chosen;
-  const players = ui.sel.map(byId).filter(Boolean).map(r => ({ id: r.id, name: r.name, color: r.color, gender: r.gender || 'm', level: 1, gear: 0 }));
+  const players = ui.sel.map(byId).filter(Boolean).map(r => ({ id: r.id, name: r.name, color: r.color, level: 1, gear: 0 }));
   if (players.length < 2) return;
   db.game = { startedAt: Date.now(), players, turn: 0, maxLevel: db.settings.maxLevel, winShownFor: null };
   db.history = [];
@@ -219,7 +216,6 @@ function cardHTML(p) {
           <span class="av">${esc(initial(p.name))}</span>
           <span class="nm"><b>${esc(p.name)}</b></span>
         </button>
-        <button class="sex" data-act="sex"></button>
       </div>
       <div class="lvbox">
         <button data-act="lvl" data-d="-1" aria-label="Diminuir nível de ${esc(p.name)}">${I.minus}</button>
@@ -267,9 +263,6 @@ function paintGame(bumpId, bumpField) {
     el.classList.toggle('is-lead', lead === p);
     el.classList.toggle('near-win', p.level === g.maxLevel - 1);
     $('.v-lvl', el).textContent = p.level;
-    const sx = $('.sex', el);
-    sx.innerHTML = I[p.gender === 'f' ? 'f' : 'm'];
-    sx.setAttribute('aria-label', `Sexo de ${p.name}: ${sexLabel(p.gender)}. Toque para trocar.`);
     $('[data-act="lvl"][data-d="-1"]', el).disabled = p.level <= 1;
     if (p.id === bumpId) {
       [bumpField].forEach(sel => { const o = $(sel, el); if (!o) return; o.classList.remove('bump'); void o.offsetWidth; o.classList.add('bump'); });
@@ -322,17 +315,6 @@ function changeGear(id, d) {
 }
 const fmtGear = v => v > 0 ? `+${v}` : `${v}`;
 
-function toggleSex(id) {
-  const p = gp(id);
-  if (!p) return;
-  const to = p.gender === 'f' ? 'm' : 'f';
-  mutate(`${p.name}: sexo trocado para ${sexLabel(to)}`, () => { p.gender = to; });
-  const r = byId(id); if (r) { r.gender = to; save(); }
-  vib();
-  paintGame();
-  toast(`${p.name} agora é do sexo ${sexLabel(to)}`, { action: 'Desfazer', onAction: undo });
-}
-
 function nextTurn() {
   const g = db.game;
   mutate(`Vez passada para ${g.players[(g.turn + 1) % g.players.length].name}`, () => { g.turn = (g.turn + 1) % g.players.length; });
@@ -373,7 +355,7 @@ function removeFromGame(id) {
 function addToGame(id) {
   const r = byId(id); const g = db.game;
   if (!r || gp(id)) return;
-  mutate(`${r.name} entrou na partida`, () => { g.players.push({ id: r.id, name: r.name, color: r.color, gender: r.gender || 'm', level: 1, gear: 0 }); });
+  mutate(`${r.name} entrou na partida`, () => { g.players.push({ id: r.id, name: r.name, color: r.color, level: 1, gear: 0 }); });
   closeSheet();
   renderGame();
   toast(`${r.name} entrou no nível 1`, { action: 'Desfazer', onAction: undo });
@@ -440,13 +422,7 @@ function personForm(p, ctx) {
     <label class="field"><span>Nome</span>
       <input id="p-name" value="${esc(p.name)}" maxlength="18" data-input="rename" data-id="${p.id}" enterkeyhint="done">
     </label>
-    <div class="field"><span>Cor</span><div class="swatches" data-id="${p.id}">${swatches}</div></div>
-    <div class="field"><span>Sexo do personagem</span>
-      <div class="seg">
-        <button data-act="set-sex" data-v="m" aria-pressed="${p.gender !== 'f'}">Masculino</button>
-        <button data-act="set-sex" data-v="f" aria-pressed="${p.gender === 'f'}">Feminino</button>
-      </div>
-    </div>`;
+    <div class="field"><span>Cor</span><div class="swatches" data-id="${p.id}">${swatches}</div></div>`;
 }
 
 function sheetPlayer() {
@@ -464,7 +440,7 @@ function sheetPlayer() {
         <button class="btn danger-ghost wide hold" data-hold="remove-player" style="--hold-ms:${HOLD_MS}ms">
           Segure para tirar da partida
         </button>
-        <p>${r ? `${esc(p.name)} continua salvo para as próximas partidas.` : ''} Dá pra desfazer depois.</p>
+        <p>${r ? 'Continua na lista de salvos para as próximas partidas.' : ''} Dá pra desfazer depois.</p>
       </div>
     </div>`;
 }
@@ -734,7 +710,6 @@ const actions = {
   install() { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; renderSetup(); } },
 
   lvl(el) { changeLevel(el.closest('[data-pid]').dataset.pid, +el.dataset.d); },
-  sex(el) { toggleSex(el.closest('[data-pid]').dataset.pid); },
   player(el) { ui.sheetId = el.closest('[data-pid]').dataset.pid; openSheet(sheetPlayer); },
   'next-turn'() { nextTurn(); },
   undo() { undo(); },
@@ -758,13 +733,6 @@ const actions = {
     const r = byId(id); if (r) r.color = c;
     const p = gp(id); if (p) p.color = c;
     save(); refreshSheet(); if (ui.screen === 'game') renderGame(); else renderSetup();
-  },
-  'set-sex'(el) {
-    const id = ui.sheetId; const v = el.dataset.v;
-    const p = gp(id);
-    if (p && ui.screen === 'game' && p.gender !== v) { toggleSex(id); refreshSheet(); return; }
-    const r = byId(id); if (r) { r.gender = v; save(); }
-    refreshSheet();
   },
 
   'c-fighter'(el) { const c = ui.combat; c.fighter = el.dataset.id; if (c.helper === c.fighter) c.helper = null; refreshSheet(); },

@@ -199,11 +199,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .who .av { width: 30px; height: 30px; font-size: 14px; }
 .who .nm { min-width: 0; }
 .who .nm b { display: block; font: 700 16px/1.15 var(--f-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sex {
-  flex: none; width: 32px; height: 32px; display: grid; place-items: center;
-  border-radius: 10px; border: 0; background: var(--surface-2); color: var(--muted);
-}
-.sex:active { background: var(--surface-3); }
 
 .lvbox { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
 .lvbox output { min-width: 1.3ch; text-align: center; font: 800 clamp(40px, 13vw, 60px)/1 var(--f-head); color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -407,6 +402,4 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (max-width: 390px) {
   .who { gap: 6px; }
   .who .av { width: 24px; height: 24px; font-size: 12px; }
-  .sex { width: 28px; height: 28px; }
-  .sex svg { width: 16px; height: 16px; }
-}
+  }

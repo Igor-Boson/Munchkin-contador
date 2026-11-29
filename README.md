@@ -9,7 +9,7 @@ Contador de níveis para Munchkin, feito como PWA: abre no navegador do celular,
 - **Exclusão à prova de engano.** Nada some com um toque: tirar alguém da partida ou apagar dos salvos exige segurar o botão, e logo depois aparece a opção Desfazer.
 - **Desfazer geral.** O botão no topo desfaz qualquer mudança da partida, uma por vez.
 - **Combate.** Quem luta, quem ajuda, bônus, vários monstros, Guerreiro vence empates, fuga com dado.
-- **Dado**, troca de sexo do personagem, sorteio de quem começa, modo épico (nível 20).
+- **Dado**, sorteio de quem começa, modo épico (nível 20).
 - **Vitória** detectada automaticamente, com placar final e histórico de partidas e vitórias por jogador.
 - Tela fica acesa durante a partida.
 
