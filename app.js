@@ -738,7 +738,20 @@ function releaseWake() { try { wake && wake.release(); } catch { } wake = null; 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ui.screen === 'game') requestWake(); });
 
 if (!window.MK_DEMO && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  // Quando sai versão nova, recarrega sozinho (o estado da partida está salvo, nada se perde).
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      // No iPhone o app volta do segundo plano sem recarregar: confere atualização sempre que reaparece.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => { }); });
+    }).catch(() => { });
+  });
 }
 
 render();
